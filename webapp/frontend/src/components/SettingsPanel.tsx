@@ -1,10 +1,13 @@
-import { Settings2, Shuffle, Lock } from 'lucide-react'
-import type { Settings, QuantizationMode } from '../App'
+import { Settings2, Shuffle, Lock, Link, Unlink } from 'lucide-react'
+import type { Settings, QuantizationMode, Mode } from '../App'
 
 interface SettingsPanelProps {
   settings: Settings
   onSettingsChange: (settings: Settings) => void
   disabled?: boolean
+  mode?: Mode
+  aspectRatioLocked?: boolean
+  onAspectRatioLockedChange?: (locked: boolean) => void
 }
 
 const RESOLUTIONS = [
@@ -16,13 +19,48 @@ const RESOLUTIONS = [
   { label: '1536x1024', width: 1536, height: 1024 },
 ]
 
-export default function SettingsPanel({ settings, onSettingsChange, disabled }: SettingsPanelProps) {
+export default function SettingsPanel({
+  settings,
+  onSettingsChange,
+  disabled,
+  mode = 't2i',
+  aspectRatioLocked = false,
+  onAspectRatioLockedChange
+}: SettingsPanelProps) {
   const updateSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => {
     onSettingsChange({ ...settings, [key]: value })
   }
 
   const handleResolutionChange = (width: number, height: number) => {
     onSettingsChange({ ...settings, width, height })
+  }
+
+  const handleWidthChange = (newWidth: number) => {
+    const roundedWidth = Math.round(newWidth / 32) * 32
+    const clampedWidth = Math.max(256, Math.min(2048, roundedWidth))
+
+    if (aspectRatioLocked && settings.width > 0) {
+      const aspectRatio = settings.height / settings.width
+      const newHeight = Math.round((clampedWidth * aspectRatio) / 32) * 32
+      const clampedHeight = Math.max(256, Math.min(2048, newHeight))
+      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight })
+    } else {
+      updateSetting('width', clampedWidth)
+    }
+  }
+
+  const handleHeightChange = (newHeight: number) => {
+    const roundedHeight = Math.round(newHeight / 32) * 32
+    const clampedHeight = Math.max(256, Math.min(2048, roundedHeight))
+
+    if (aspectRatioLocked && settings.height > 0) {
+      const aspectRatio = settings.width / settings.height
+      const newWidth = Math.round((clampedHeight * aspectRatio) / 32) * 32
+      const clampedWidth = Math.max(256, Math.min(2048, newWidth))
+      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight })
+    } else {
+      updateSetting('height', clampedHeight)
+    }
   }
 
   const randomizeSeed = () => {
@@ -38,31 +76,62 @@ export default function SettingsPanel({ settings, onSettingsChange, disabled }: 
 
       {/* Resolution */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-slate-300">Resolution</label>
-        <div className="grid grid-cols-2 gap-2">
-          {RESOLUTIONS.map((res) => (
+        <div className="flex items-center justify-between">
+          <label className="text-sm font-medium text-slate-300">Resolution</label>
+          {mode === 'i2i' && onAspectRatioLockedChange && (
             <button
-              key={res.label}
-              onClick={() => handleResolutionChange(res.width, res.height)}
+              onClick={() => onAspectRatioLockedChange(!aspectRatioLocked)}
               disabled={disabled}
-              className={`px-3 py-2 text-sm rounded-lg transition-all
-                ${settings.width === res.width && settings.height === res.height
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all
+                ${aspectRatioLocked
                   ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
+                  : 'bg-slate-700/50 text-slate-400 hover:bg-slate-700 hover:text-white'
                 }
                 disabled:opacity-50 disabled:cursor-not-allowed`}
+              title={aspectRatioLocked ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
             >
-              {res.label}
+              {aspectRatioLocked ? (
+                <>
+                  <Link className="w-3.5 h-3.5" />
+                  Locked
+                </>
+              ) : (
+                <>
+                  <Unlink className="w-3.5 h-3.5" />
+                  Unlocked
+                </>
+              )}
             </button>
-          ))}
+          )}
         </div>
-        <div className="flex gap-2">
+
+        {mode === 't2i' && (
+          <div className="grid grid-cols-2 gap-2">
+            {RESOLUTIONS.map((res) => (
+              <button
+                key={res.label}
+                onClick={() => handleResolutionChange(res.width, res.height)}
+                disabled={disabled}
+                className={`px-3 py-2 text-sm rounded-lg transition-all
+                  ${settings.width === res.width && settings.height === res.height
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
+                  }
+                  disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                {res.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex gap-2 items-end">
           <div className="flex-1">
             <label className="text-xs text-slate-500">Width</label>
             <input
               type="number"
               value={settings.width}
-              onChange={(e) => updateSetting('width', Math.round(Number(e.target.value) / 32) * 32)}
+              onChange={(e) => handleWidthChange(Number(e.target.value))}
               step={32}
               min={256}
               max={2048}
@@ -70,12 +139,29 @@ export default function SettingsPanel({ settings, onSettingsChange, disabled }: 
               className="input-field text-sm mt-1"
             />
           </div>
+
+          {mode === 'i2i' && (
+            <button
+              onClick={() => onAspectRatioLockedChange?.(!aspectRatioLocked)}
+              disabled={disabled}
+              className={`p-3 rounded-xl transition-all mb-0.5
+                ${aspectRatioLocked
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-700/50 text-slate-400 hover:bg-slate-700 hover:text-white'
+                }
+                disabled:opacity-50 disabled:cursor-not-allowed`}
+              title={aspectRatioLocked ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+            >
+              {aspectRatioLocked ? <Link className="w-5 h-5" /> : <Unlink className="w-5 h-5" />}
+            </button>
+          )}
+
           <div className="flex-1">
             <label className="text-xs text-slate-500">Height</label>
             <input
               type="number"
               value={settings.height}
-              onChange={(e) => updateSetting('height', Math.round(Number(e.target.value) / 32) * 32)}
+              onChange={(e) => handleHeightChange(Number(e.target.value))}
               step={32}
               min={256}
               max={2048}
@@ -84,6 +170,14 @@ export default function SettingsPanel({ settings, onSettingsChange, disabled }: 
             />
           </div>
         </div>
+
+        {mode === 'i2i' && (
+          <p className="text-xs text-slate-500">
+            {aspectRatioLocked
+              ? `Aspect ratio locked (${(settings.width / settings.height).toFixed(2)}:1)`
+              : 'Upload an image to auto-detect size'}
+          </p>
+        )}
       </div>
 
       {/* Steps */}

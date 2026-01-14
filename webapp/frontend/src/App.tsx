@@ -48,6 +48,7 @@ function App() {
   const [mode, setMode] = useState<Mode>('t2i')
   const [prompt, setPrompt] = useState('')
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
+  const [aspectRatioLocked, setAspectRatioLocked] = useState(true)
   const [settings, setSettings] = useState<Settings>({
     width: 1024,
     height: 1024,
@@ -211,6 +212,10 @@ function App() {
                   <ImageUpload
                     images={uploadedImages}
                     onImagesChange={setUploadedImages}
+                    onImageSizeDetected={(width, height) => {
+                      setSettings(prev => ({ ...prev, width, height }))
+                      setAspectRatioLocked(true)
+                    }}
                     disabled={generation.isGenerating}
                   />
                 </div>
@@ -260,6 +265,9 @@ function App() {
                 settings={settings}
                 onSettingsChange={setSettings}
                 disabled={generation.isGenerating}
+                mode={mode}
+                aspectRatioLocked={aspectRatioLocked}
+                onAspectRatioLockedChange={setAspectRatioLocked}
               />
             </div>
 
