@@ -177,13 +177,13 @@ from diffusers import PipelineQuantizationConfig
 # 4-bit quantization (most memory efficient)
 quantization_config = PipelineQuantizationConfig(
     quant_backend="bitsandbytes_4bit",
-    quant_kwargs={}
+    quant_kwargs={"load_in_4bit": True}
 )
 
 # Or 8-bit quantization
 quantization_config = PipelineQuantizationConfig(
     quant_backend="bitsandbytes_8bit",
-    quant_kwargs={}
+    quant_kwargs={"load_in_8bit": True}
 )
 
 pipe = GlmImagePipeline.from_pretrained(
