@@ -41,12 +41,14 @@ class GLMImagePipelineManager:
             if quantization == QuantizationMode.INT4:
                 quantization_config = PipelineQuantizationConfig(
                     quant_backend="bitsandbytes_4bit",
-                    quant_kwargs={"load_in_4bit": True}
+                    quant_kwargs={"load_in_4bit": True},
+                    components_to_quantize=["transformer"]
                 )
             elif quantization == QuantizationMode.INT8:
                 quantization_config = PipelineQuantizationConfig(
                     quant_backend="bitsandbytes_8bit",
-                    quant_kwargs={"load_in_8bit": True}
+                    quant_kwargs={"load_in_8bit": True},
+                    components_to_quantize=["transformer"]
                 )
 
             self._pipe = GlmImagePipeline.from_pretrained(
