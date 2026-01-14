@@ -15,6 +15,7 @@ export type QuantizationMode = 'none' | '8bit' | '4bit'
 export interface Settings {
   width: number
   height: number
+  megapixels: number
   steps: number
   guidanceScale: number
   seed: number | null
@@ -52,6 +53,7 @@ function App() {
   const [settings, setSettings] = useState<Settings>({
     width: 1024,
     height: 1024,
+    megapixels: 1.0,
     steps: 50,
     guidanceScale: 1.5,
     seed: null,
@@ -165,6 +167,7 @@ function App() {
       ...prev,
       width: item.width,
       height: item.height,
+      megapixels: (item.width * item.height) / 1_000_000,
       steps: item.steps,
       guidanceScale: item.guidance_scale,
       seed: item.seed
@@ -213,7 +216,8 @@ function App() {
                     images={uploadedImages}
                     onImagesChange={setUploadedImages}
                     onImageSizeDetected={(width, height) => {
-                      setSettings(prev => ({ ...prev, width, height }))
+                      const megapixels = (width * height) / 1_000_000
+                      setSettings(prev => ({ ...prev, width, height, megapixels }))
                       setAspectRatioLocked(true)
                     }}
                     disabled={generation.isGenerating}

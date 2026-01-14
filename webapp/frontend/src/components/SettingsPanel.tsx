@@ -19,6 +19,13 @@ const RESOLUTIONS = [
   { label: '1536x1024', width: 1536, height: 1024 },
 ]
 
+const MEGAPIXEL_PRESETS = [
+  { label: '0.5', value: 0.5 },
+  { label: '1.0', value: 1.0 },
+  { label: '1.5', value: 1.5 },
+  { label: '2.0', value: 2.0 },
+]
+
 export default function SettingsPanel({
   settings,
   onSettingsChange,
@@ -32,7 +39,8 @@ export default function SettingsPanel({
   }
 
   const handleResolutionChange = (width: number, height: number) => {
-    onSettingsChange({ ...settings, width, height })
+    const megapixels = (width * height) / 1_000_000
+    onSettingsChange({ ...settings, width, height, megapixels })
   }
 
   const handleWidthChange = (newWidth: number) => {
@@ -43,9 +51,11 @@ export default function SettingsPanel({
       const aspectRatio = settings.height / settings.width
       const newHeight = Math.round((clampedWidth * aspectRatio) / 32) * 32
       const clampedHeight = Math.max(256, Math.min(2048, newHeight))
-      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight })
+      const megapixels = (clampedWidth * clampedHeight) / 1_000_000
+      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight, megapixels })
     } else {
-      updateSetting('width', clampedWidth)
+      const megapixels = (clampedWidth * settings.height) / 1_000_000
+      onSettingsChange({ ...settings, width: clampedWidth, megapixels })
     }
   }
 
@@ -57,10 +67,34 @@ export default function SettingsPanel({
       const aspectRatio = settings.width / settings.height
       const newWidth = Math.round((clampedHeight * aspectRatio) / 32) * 32
       const clampedWidth = Math.max(256, Math.min(2048, newWidth))
-      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight })
+      const megapixels = (clampedWidth * clampedHeight) / 1_000_000
+      onSettingsChange({ ...settings, width: clampedWidth, height: clampedHeight, megapixels })
     } else {
-      updateSetting('height', clampedHeight)
+      const megapixels = (settings.width * clampedHeight) / 1_000_000
+      onSettingsChange({ ...settings, height: clampedHeight, megapixels })
     }
+  }
+
+  const handleMegapixelsChange = (newMegapixels: number) => {
+    const targetPixels = newMegapixels * 1_000_000
+    const aspectRatio = settings.width / settings.height
+
+    // Calculate new dimensions maintaining aspect ratio
+    let newHeight = Math.sqrt(targetPixels / aspectRatio)
+    let newWidth = aspectRatio * newHeight
+
+    // Round to nearest 32
+    newWidth = Math.round(newWidth / 32) * 32
+    newHeight = Math.round(newHeight / 32) * 32
+
+    // Clamp to valid range
+    newWidth = Math.max(256, Math.min(2048, newWidth))
+    newHeight = Math.max(256, Math.min(2048, newHeight))
+
+    // Recalculate actual megapixels after rounding
+    const actualMegapixels = (newWidth * newHeight) / 1_000_000
+
+    onSettingsChange({ ...settings, width: newWidth, height: newHeight, megapixels: actualMegapixels })
   }
 
   const randomizeSeed = () => {
@@ -178,6 +212,44 @@ export default function SettingsPanel({
               : 'Upload an image to auto-detect size'}
           </p>
         )}
+      </div>
+
+      {/* Megapixels */}
+      <div className="space-y-3">
+        <div className="flex justify-between items-center">
+          <label className="text-sm font-medium text-slate-300">Megapixels</label>
+          <span className="text-sm text-indigo-400">{settings.megapixels.toFixed(2)} MP</span>
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {MEGAPIXEL_PRESETS.map((preset) => (
+            <button
+              key={preset.value}
+              onClick={() => handleMegapixelsChange(preset.value)}
+              disabled={disabled}
+              className={`px-2 py-1.5 text-sm rounded-lg transition-all
+                ${Math.abs(settings.megapixels - preset.value) < 0.1
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
+                }
+                disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {preset.label} MP
+            </button>
+          ))}
+        </div>
+        <input
+          type="range"
+          value={settings.megapixels}
+          onChange={(e) => handleMegapixelsChange(Number(e.target.value))}
+          min={0.25}
+          max={4.0}
+          step={0.05}
+          disabled={disabled}
+          className="slider-track"
+        />
+        <p className="text-xs text-slate-500">
+          Adjusts resolution while maintaining aspect ratio ({(settings.width / settings.height).toFixed(2)}:1)
+        </p>
       </div>
 
       {/* Steps */}
