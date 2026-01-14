@@ -75,6 +75,13 @@ pip install git+https://github.com/huggingface/transformers.git
 pip install git+https://github.com/huggingface/diffusers.git
 ```
 
+Or using uv:
+
+```shell
+uv add transformers --git https://github.com/huggingface/transformers.git
+uv add diffusers --git https://github.com/huggingface/diffusers.git
+```
+
 + Text to Image Generation
 
 ```python
@@ -163,6 +170,23 @@ curl -s -X POST "http://localhost:30000/v1/images/edits" \
 + The AR model used in GLM‑Image is configured with `do_sample=True`, a temperature of `0.9`, and a topp of `0.75` by default. A higher temperature results in more diverse and rich outputs, but it can also lead to a certain decrease in output stability.
 + The target image resolution must be divisible by 32. Otherwise, it will throw an error.
 + Because the inference optimizations for this architecture are currently limited, the runtime cost is still relatively high. It requires either a single GPU with more than 80GB of memory, or a multi-GPU setup.
++ For GPUs with less VRAM, you can use 8-bit or 4-bit quantization with bitsandbytes:
+```python
+from transformers import BitsAndBytesConfig
+
+# 4-bit quantization (most memory efficient)
+quantization_config = BitsAndBytesConfig(load_in_4bit=True)
+
+# Or 8-bit quantization
+quantization_config = BitsAndBytesConfig(load_in_8bit=True)
+
+pipe = GlmImagePipeline.from_pretrained(
+    "zai-org/GLM-Image",
+    torch_dtype=torch.bfloat16,
+    device_map="cuda",
+    quantization_config=quantization_config
+)
+```
 + vLLM-Omni and SGLang (with AR speedup) support is currently being integrated — stay tuned.
 
 ### Inference Cost
