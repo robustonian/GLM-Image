@@ -327,7 +327,7 @@ export default function SettingsPanel({
       <div className="space-y-2">
         <label className="text-sm font-medium text-slate-300">Quantization</label>
         <div className="grid grid-cols-3 gap-2">
-          {(['none', '8bit', '4bit'] as QuantizationMode[]).map((q) => (
+          {(['none', 'fp8', 'nf4'] as QuantizationMode[]).map((q) => (
             <button
               key={q}
               onClick={() => updateSetting('quantization', q)}
@@ -339,7 +339,7 @@ export default function SettingsPanel({
                 }
                 disabled:opacity-50 disabled:cursor-not-allowed`}
             >
-              {q === 'none' ? 'Full' : q}
+              {q === 'none' ? 'Full' : q.toUpperCase()}
             </button>
           ))}
         </div>

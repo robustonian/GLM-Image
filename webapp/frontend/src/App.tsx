@@ -10,7 +10,7 @@ import ImageOutput from './components/ImageOutput'
 import Gallery from './components/Gallery'
 
 export type Mode = 't2i' | 'i2i'
-export type QuantizationMode = 'none' | '8bit' | '4bit'
+export type QuantizationMode = 'none' | 'fp8' | 'nf4'
 
 export interface Settings {
   width: number
@@ -57,7 +57,7 @@ function App() {
     steps: 50,
     guidanceScale: 1.5,
     seed: null,
-    quantization: '8bit'
+    quantization: 'fp8'
   })
   const [generation, setGeneration] = useState<GenerationState>({
     isGenerating: false,

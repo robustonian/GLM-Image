@@ -5,8 +5,8 @@ from enum import Enum
 
 class QuantizationMode(str, Enum):
     NONE = "none"
-    INT8 = "8bit"
-    INT4 = "4bit"
+    FP8 = "fp8"
+    NF4 = "nf4"
 
 
 class GenerateRequest(BaseModel):
@@ -17,7 +17,7 @@ class GenerateRequest(BaseModel):
     num_inference_steps: int = Field(50, ge=1, le=100, description="Number of inference steps")
     guidance_scale: float = Field(1.5, ge=0.1, le=20.0, description="Guidance scale")
     seed: Optional[int] = Field(None, description="Random seed (None for random)")
-    quantization: QuantizationMode = Field(QuantizationMode.INT8, description="Quantization mode")
+    quantization: QuantizationMode = Field(QuantizationMode.FP8, description="Quantization mode")
 
 
 class GenerateResponse(BaseModel):

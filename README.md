@@ -170,20 +170,27 @@ curl -s -X POST "http://localhost:30000/v1/images/edits" \
 + The AR model used in GLM‑Image is configured with `do_sample=True`, a temperature of `0.9`, and a topp of `0.75` by default. A higher temperature results in more diverse and rich outputs, but it can also lead to a certain decrease in output stability.
 + The target image resolution must be divisible by 32. Otherwise, it will throw an error.
 + Because the inference optimizations for this architecture are currently limited, the runtime cost is still relatively high. It requires either a single GPU with more than 80GB of memory, or a multi-GPU setup.
-+ For GPUs with less VRAM, you can use 8-bit or 4-bit quantization with bitsandbytes:
++ For GPUs with less VRAM, you can use FP8 or NF4 quantization:
 ```python
 from diffusers import PipelineQuantizationConfig
+from diffusers.quantizers.quantization_config import BitsAndBytesConfig, TorchAoConfig
 
-# 4-bit quantization (most memory efficient)
+# NF4 quantization (most memory efficient, uses bitsandbytes)
 quantization_config = PipelineQuantizationConfig(
-    quant_backend="bitsandbytes_4bit",
-    quant_kwargs={"load_in_4bit": True}
+    quant_mapping={
+        "transformer": BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.bfloat16,
+        )
+    },
 )
 
-# Or 8-bit quantization
+# Or FP8 quantization (uses torchao)
 quantization_config = PipelineQuantizationConfig(
-    quant_backend="bitsandbytes_8bit",
-    quant_kwargs={"load_in_8bit": True}
+    quant_mapping={
+        "transformer": TorchAoConfig(quant_type="float8_weight_only"),
+    },
 )
 
 pipe = GlmImagePipeline.from_pretrained(

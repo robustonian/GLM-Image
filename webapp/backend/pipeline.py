@@ -6,6 +6,7 @@ from typing import Optional, List, Callable
 from PIL import Image
 from diffusers import PipelineQuantizationConfig
 from diffusers.pipelines.glm_image import GlmImagePipeline
+from diffusers.quantizers.quantization_config import BitsAndBytesConfig, TorchAoConfig
 
 from .models import QuantizationMode
 
@@ -22,7 +23,7 @@ class GLMImagePipelineManager:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    async def get_pipeline(self, quantization: QuantizationMode = QuantizationMode.INT8) -> GlmImagePipeline:
+    async def get_pipeline(self, quantization: QuantizationMode = QuantizationMode.FP8) -> GlmImagePipeline:
         if self._pipe is not None and self._current_quantization == quantization:
             return self._pipe
 
@@ -38,17 +39,21 @@ class GLMImagePipelineManager:
                 torch.cuda.empty_cache()
 
             quantization_config = None
-            if quantization == QuantizationMode.INT4:
+            if quantization == QuantizationMode.NF4:
                 quantization_config = PipelineQuantizationConfig(
-                    quant_backend="bitsandbytes_4bit",
-                    quant_kwargs={"load_in_4bit": True},
-                    components_to_quantize=["transformer"]
+                    quant_mapping={
+                        "transformer": BitsAndBytesConfig(
+                            load_in_4bit=True,
+                            bnb_4bit_quant_type="nf4",
+                            bnb_4bit_compute_dtype=torch.bfloat16,
+                        )
+                    },
                 )
-            elif quantization == QuantizationMode.INT8:
+            elif quantization == QuantizationMode.FP8:
                 quantization_config = PipelineQuantizationConfig(
-                    quant_backend="bitsandbytes_8bit",
-                    quant_kwargs={"load_in_8bit": True},
-                    components_to_quantize=["transformer"]
+                    quant_mapping={
+                        "transformer": TorchAoConfig(quant_type="float8_weight_only"),
+                    },
                 )
 
             self._pipe = GlmImagePipeline.from_pretrained(
@@ -71,7 +76,7 @@ class GLMImagePipelineManager:
         num_inference_steps: int = 50,
         guidance_scale: float = 1.5,
         seed: Optional[int] = None,
-        quantization: QuantizationMode = QuantizationMode.INT8,
+        quantization: QuantizationMode = QuantizationMode.FP8,
         progress_callback: Optional[Callable[[int, int], None]] = None
     ) -> Image.Image:
         pipe = await self.get_pipeline(quantization)
