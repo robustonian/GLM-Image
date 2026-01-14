@@ -1,7 +1,7 @@
 import argparse
 import torch
+from diffusers import PipelineQuantizationConfig
 from diffusers.pipelines.glm_image import GlmImagePipeline
-from transformers import BitsAndBytesConfig
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--load-in-8bit", action="store_true", help="Load model in 8-bit quantization")
@@ -10,9 +10,15 @@ args = parser.parse_args()
 
 quantization_config = None
 if args.load_in_4bit:
-    quantization_config = BitsAndBytesConfig(load_in_4bit=True)
+    quantization_config = PipelineQuantizationConfig(
+        quant_backend="bitsandbytes_4bit",
+        quant_kwargs={}
+    )
 elif args.load_in_8bit:
-    quantization_config = BitsAndBytesConfig(load_in_8bit=True)
+    quantization_config = PipelineQuantizationConfig(
+        quant_backend="bitsandbytes_8bit",
+        quant_kwargs={}
+    )
 
 pipe = GlmImagePipeline.from_pretrained(
     "../models/zai-org/GLM-Image",

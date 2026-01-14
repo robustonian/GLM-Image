@@ -172,13 +172,19 @@ curl -s -X POST "http://localhost:30000/v1/images/edits" \
 + Because the inference optimizations for this architecture are currently limited, the runtime cost is still relatively high. It requires either a single GPU with more than 80GB of memory, or a multi-GPU setup.
 + For GPUs with less VRAM, you can use 8-bit or 4-bit quantization with bitsandbytes:
 ```python
-from transformers import BitsAndBytesConfig
+from diffusers import PipelineQuantizationConfig
 
 # 4-bit quantization (most memory efficient)
-quantization_config = BitsAndBytesConfig(load_in_4bit=True)
+quantization_config = PipelineQuantizationConfig(
+    quant_backend="bitsandbytes_4bit",
+    quant_kwargs={}
+)
 
 # Or 8-bit quantization
-quantization_config = BitsAndBytesConfig(load_in_8bit=True)
+quantization_config = PipelineQuantizationConfig(
+    quant_backend="bitsandbytes_8bit",
+    quant_kwargs={}
+)
 
 pipe = GlmImagePipeline.from_pretrained(
     "zai-org/GLM-Image",
