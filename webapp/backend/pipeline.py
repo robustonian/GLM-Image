@@ -104,8 +104,19 @@ class GLMImagePipelineManager:
         if images:
             kwargs["image"] = images
 
+        def run_pipeline():
+            # i2i: 必要なコンポーネントのフックを削除してCUDAに移動
+            if images:
+                from accelerate.hooks import remove_hook_from_module
+                # VAEとvision_language_encoderのフックを削除してCUDAに移動
+                remove_hook_from_module(pipe.vae, recurse=True)
+                remove_hook_from_module(pipe.vision_language_encoder, recurse=True)
+                pipe.vae.to("cuda")
+                pipe.vision_language_encoder.to("cuda")
+            return pipe(**kwargs).images[0]
+
         loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(None, lambda: pipe(**kwargs).images[0])
+        result = await loop.run_in_executor(None, run_pipeline)
 
         return result, seed
 
