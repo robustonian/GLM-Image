@@ -15,7 +15,7 @@ class GLMImagePipelineManager:
     _instance: Optional["GLMImagePipelineManager"] = None
     _pipe: Optional[GlmImagePipeline] = None
     _current_quantization: Optional[QuantizationMode] = None
-    _model_path: str = "../models/zai-org/GLM-Image"
+    _model_path: str = "zai-org/GLM-Image"
     _loading: bool = False
 
     def __new__(cls):

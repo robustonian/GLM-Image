@@ -21,7 +21,7 @@ elif args.load_in_8bit:
     )
 
 pipe = GlmImagePipeline.from_pretrained(
-    "../models/zai-org/GLM-Image",
+    "zai-org/GLM-Image",
     torch_dtype=torch.bfloat16,
     device_map="cuda",
     quantization_config=quantization_config
