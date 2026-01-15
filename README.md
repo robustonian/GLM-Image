@@ -196,10 +196,11 @@ quantization_config = PipelineQuantizationConfig(
 pipe = GlmImagePipeline.from_pretrained(
     "zai-org/GLM-Image",
     torch_dtype=torch.bfloat16,
-    device_map="cuda",
     quantization_config=quantization_config
 )
+pipe.enable_model_cpu_offload()  # Automatically manages GPU memory
 ```
++ For additional VRAM savings, use `enable_model_cpu_offload()` which automatically moves model components between CPU and GPU as needed. This reduces peak VRAM usage significantly with only 10-30% speed overhead.
 + vLLM-Omni and SGLang (with AR speedup) support is currently being integrated — stay tuned.
 
 ### Inference Cost

@@ -59,9 +59,9 @@ class GLMImagePipelineManager:
             self._pipe = GlmImagePipeline.from_pretrained(
                 self._model_path,
                 torch_dtype=torch.bfloat16,
-                device_map="cuda",
                 quantization_config=quantization_config
             )
+            self._pipe.enable_model_cpu_offload()
             self._current_quantization = quantization
             return self._pipe
         finally:
@@ -106,6 +106,7 @@ class GLMImagePipelineManager:
 
         loop = asyncio.get_event_loop()
         result = await loop.run_in_executor(None, lambda: pipe(**kwargs).images[0])
+
         return result, seed
 
 
