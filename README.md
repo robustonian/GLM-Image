@@ -164,6 +164,17 @@ curl -s -X POST "http://localhost:30000/v1/images/edits" \
 -F "response_format=b64_json"  | python3 -c "import sys, json, base64; open('output_i2i.png', 'wb').write(base64.b64decode(json.load(sys.stdin)['data'][0]['b64_json']))"
 ```
 
+### Web Application
+
+A web-based interface is available for easy image generation.
+
+```shell
+uv sync
+uv run webapp/run.py
+```
+
+The server will start at `http://localhost:8000`.
+
 ### Note
 
 + Please ensure that all text intended to be rendered in the image is enclosed in quotation marks in the model input and We strongly recommend using GLM-4.7 to enhance prompts for higher image quality. Please check [script](examples/prompt_utils.py) for more details.
